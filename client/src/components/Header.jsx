@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 
-export default function Header({ me, stats, cooldownUntil, cooldownMs, connected }) {
+export default function Header({ me, stats, cooldownUntil, cooldownMs, connected, connectionState }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 50);
@@ -31,7 +31,11 @@ export default function Header({ me, stats, cooldownUntil, cooldownMs, connected
         <div className="cooldown-track">
           <div className="cooldown-fill" style={{ transform: `scaleX(${1 - cooldownProgress})` }} />
         </div>
-        <div className={`connection ${connected ? 'on' : 'off'}`}>{connected ? 'Online' : 'Offline'}</div>
+        <div className={`connection ${connected ? 'on' : 'off'}`}>
+          {connectionState === 'connecting' && 'Connecting...'}
+          {connectionState === 'reconnecting' && 'Reconnecting...'}
+          {connectionState !== 'connecting' && connectionState !== 'reconnecting' && (connected ? 'Online' : 'Offline')}
+        </div>
         <div className="me-pill">
           <i style={{ background: me?.color ?? '#5cd6ff' }} />
           <span>{me?.name ?? 'Guest'}</span>

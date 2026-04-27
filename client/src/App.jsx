@@ -7,6 +7,23 @@ import JoinModal from './components/JoinModal.jsx';
 
 const DEFAULT_GRID_SIZE = 40;
 const createEmptyGrid = (size) => new Array(size * size).fill(null);
+const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:3001';
+
+function resolveHealthUrl() {
+  if (import.meta.env.VITE_HEALTH_URL) {
+    return import.meta.env.VITE_HEALTH_URL;
+  }
+  try {
+    const wsUrl = new URL(WS_URL);
+    wsUrl.protocol = wsUrl.protocol === 'wss:' ? 'https:' : 'http:';
+    wsUrl.pathname = '/health';
+    wsUrl.search = '';
+    wsUrl.hash = '';
+    return wsUrl.toString();
+  } catch {
+    return null;
+  }
+}
 
 function indexToCoords(index, gridSize) {
   return {
@@ -26,8 +43,11 @@ export default function App() {
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [cooldownMs, setCooldownMs] = useState(1200);
   const [toast, setToast] = useState('');
+  const [joinRequest, setJoinRequest] = useState(null);
+  const [stolenFlash, setStolenFlash] = useState({ index: -1, until: 0 });
   const heartbeatIntervalRef = useRef(null);
   const toastTimeoutRef = useRef(null);
+  const warmIntervalRef = useRef(null);
 
   // Small toast helper so repeated events feel clean, not spammy.
   const showToast = useCallback((message) => {
@@ -67,6 +87,9 @@ export default function App() {
           return next;
         });
         setLeaderboard(payload.leaderboard ?? []);
+        if (payload.previousOwnerId && payload.previousOwnerId === me?.id && payload.cell.owner !== me.id) {
+          setStolenFlash({ index: payload.index, until: Date.now() + 700 });
+        }
         setPlayers((prev) => {
           const next = { ...prev };
           const claimer = next[payload.cell.owner];
@@ -127,13 +150,16 @@ export default function App() {
       default:
         break;
     }
-  }, [cooldownMs, gridSize, showToast]);
+  }, [cooldownMs, gridSize, showToast, me]);
 
-  const { send, connected } = useWebSocket(handleMessage);
+  const { send, connected, status } = useWebSocket(handleMessage);
 
   const handleJoin = useCallback(({ name, color, gridSize: requestedGridSize }) => {
-    send('JOIN', { name, color, gridSize: requestedGridSize });
-  }, [send]);
+    setJoinRequest({ name, color, gridSize: requestedGridSize });
+    if (connected) {
+      send('JOIN', { name, color, gridSize: requestedGridSize });
+    }
+  }, [connected, send]);
 
   const handleCellClick = useCallback((index) => {
     if (!me || cooldownUntil > Date.now()) return;
@@ -168,6 +194,42 @@ export default function App() {
     }
   }, [connected, joined, send]);
 
+  useEffect(() => {
+    if (!connected || !joinRequest || joined) return;
+    send('JOIN', joinRequest);
+  }, [connected, joinRequest, joined, send]);
+
+  useEffect(() => {
+    if (!joinRequest) return;
+    if (connected) return;
+    setJoined(false);
+  }, [connected, joinRequest]);
+
+  useEffect(() => {
+    if (!joinRequest) return undefined;
+    const healthUrl = resolveHealthUrl();
+    if (!healthUrl) return undefined;
+    const ping = () => {
+      fetch(healthUrl, { cache: 'no-store' }).catch(() => {});
+    };
+    ping();
+    warmIntervalRef.current = window.setInterval(ping, 10 * 60 * 1000);
+    return () => {
+      if (warmIntervalRef.current) {
+        window.clearInterval(warmIntervalRef.current);
+      }
+    };
+  }, [joinRequest]);
+
+  useEffect(() => {
+    if (stolenFlash.until <= 0) return undefined;
+    const waitMs = Math.max(0, stolenFlash.until - Date.now());
+    const timer = window.setTimeout(() => {
+      setStolenFlash({ index: -1, until: 0 });
+    }, waitMs);
+    return () => window.clearTimeout(timer);
+  }, [stolenFlash]);
+
   const stats = useMemo(() => {
     const totalTiles = grid.filter(Boolean).length;
     return {
@@ -187,6 +249,7 @@ export default function App() {
         cooldownUntil={cooldownUntil}
         cooldownMs={cooldownMs}
         connected={connected}
+        connectionState={status.state}
       />
 
       <div className="layout">
@@ -197,6 +260,7 @@ export default function App() {
             me={me}
             onCellClick={handleCellClick}
             canClaim={cooldownUntil <= Date.now()}
+            stolenFlashIndex={stolenFlash.index}
           />
         </div>
 
@@ -207,8 +271,23 @@ export default function App() {
         />
       </div>
 
-      {!joined && (
+      {!joined && connected && (
         <JoinModal onJoin={handleJoin} />
+      )}
+
+      {!joined && !connected && (
+        <div className="connect-overlay">
+          <div className="connect-card">
+            <h2>
+              {status.state === 'reconnecting' ? 'Reconnecting to server...' : 'Connecting to server...'}
+            </h2>
+            <p>
+              {status.state === 'reconnecting'
+                ? `Retry ${status.reconnectAttempts}/${status.maxReconnectAttempts}. Render may be waking up.`
+                : 'Backend may take a moment on cold start. Please wait.'}
+            </p>
+          </div>
+        </div>
       )}
 
       {toast && (

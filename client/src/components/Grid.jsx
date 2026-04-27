@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState, useCallback } from 'react';
 
 const CELL_SIZE = 18;
 
-export default function Grid({ grid, gridSize = 40, me, onCellClick, canClaim }) {
+export default function Grid({ grid, gridSize = 40, me, onCellClick, canClaim, stolenFlashIndex }) {
   const gridWidth = gridSize * CELL_SIZE;
   const gridHeight = gridSize * CELL_SIZE;
   const canvasRef = useRef(null);
@@ -124,6 +124,13 @@ export default function Grid({ grid, gridSize = 40, me, onCellClick, canClaim })
         ctx.lineWidth = 2;
         ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
       }
+
+      if (stolenFlashIndex === i) {
+        // Brief pulse when someone takes one of your tiles.
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x + 1, y + 1, CELL_SIZE - 2, CELL_SIZE - 2);
+      }
     }
 
     ctx.strokeStyle = '#4a4d66';
@@ -140,7 +147,7 @@ export default function Grid({ grid, gridSize = 40, me, onCellClick, canClaim })
     }
 
     ctx.restore();
-  }, [grid, me, scale, offsetX, offsetY, hoveredCell, canClaim, gridSize, gridWidth, gridHeight]);
+  }, [grid, me, scale, offsetX, offsetY, hoveredCell, canClaim, stolenFlashIndex, gridSize, gridWidth, gridHeight]);
 
   useEffect(() => {
     draw();

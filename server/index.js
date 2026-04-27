@@ -44,6 +44,10 @@ app.use(cors({
   credentials: true
 }));
 
+app.get('/health', (_req, res) => {
+  res.json({ ok: true });
+});
+
 const connections = new Map();
 
 function broadcast(message) {

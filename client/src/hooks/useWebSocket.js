@@ -3,6 +3,12 @@ import { websocketService } from '../services/websocketService.js';
 
 export function useWebSocket(onMessage) {
   const [connected, setConnected] = useState(false);
+  const [status, setStatus] = useState({
+    state: 'idle',
+    isConnected: false,
+    reconnectAttempts: 0,
+    maxReconnectAttempts: 5
+  });
   const onMessageRef = useRef(onMessage);
 
   // Update ref when onMessage changes
@@ -14,6 +20,9 @@ export function useWebSocket(onMessage) {
     // Set up connection handler
     const unsubscribeConnection = websocketService.onConnection((isConnected) => {
       setConnected(isConnected);
+    });
+    const unsubscribeStatus = websocketService.onStatus((nextStatus) => {
+      setStatus(nextStatus);
     });
 
     // Set up message handler with stable function
@@ -30,6 +39,7 @@ export function useWebSocket(onMessage) {
 
     return () => {
       unsubscribeConnection();
+      unsubscribeStatus();
       unsubscribeMessage();
     };
   }, []); // Empty dependency array - only run once
@@ -37,6 +47,7 @@ export function useWebSocket(onMessage) {
   return {
     send: websocketService.send.bind(websocketService),
     connected,
+    status,
     disconnect: websocketService.disconnect.bind(websocketService)
   };
 }

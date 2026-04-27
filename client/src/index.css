@@ -59,7 +59,7 @@ html, body, #root {
 }
 
 .topbar {
-  height: 84px;
+  min-height: 84px;
   border-bottom: 1px solid var(--line);
   background: rgba(34, 34, 45, 0.82);
   backdrop-filter: blur(7px);
@@ -201,11 +201,140 @@ html, body, #root {
   box-shadow: 0 12px 28px rgba(4, 8, 18, 0.4);
 }
 
+.connect-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 13, 24, 0.66);
+  backdrop-filter: blur(8px);
+}
+
+.connect-card {
+  width: min(460px, 92vw);
+  background: var(--panel-strong);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.connect-card h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.connect-card p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
 @media (max-width: 1100px) {
   .layout {
     flex-direction: column;
   }
   .board-area {
     min-height: 58vh;
+    padding: 10px;
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    gap: 10px;
+    padding: 10px 12px;
+    flex-wrap: wrap;
+  }
+  .brand-wrap {
+    min-width: 160px;
+    flex: 1 1 240px;
+  }
+  .brand-wrap h1 {
+    font-size: 18px;
+  }
+  .chips {
+    flex: 1 1 100%;
+    order: 3;
+  }
+  .chips span {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .right-meta {
+    margin-left: 0;
+    margin-left: auto;
+    gap: 8px;
+  }
+  .cooldown-track {
+    width: 92px;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .brand-wrap p {
+    display: none;
+  }
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: 2px;
+    width: 100%;
+  }
+  .chips span {
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .right-meta {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .connection, .me-pill {
+    font-size: 11px;
+  }
+  .me-pill span {
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .board-area {
+    padding: 8px;
+    min-height: 54vh;
+  }
+  .grid-container {
+    border-radius: 12px;
+  }
+  .zoom {
+    left: 8px;
+    top: 8px;
+    gap: 6px;
+  }
+  .zoom button {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 16px;
+  }
+  .toast {
+    bottom: 10px;
+    width: calc(100vw - 20px);
+    text-align: center;
+    padding: 9px 12px;
+  }
+  .connect-card {
+    width: calc(100vw - 20px);
+    padding: 18px;
+    border-radius: 14px;
+  }
+  .connect-card h2 {
+    font-size: 20px;
   }
 }

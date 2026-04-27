@@ -145,6 +145,23 @@ export default function Sidebar({ leaderboard, activity, me }) {
             min-height: 160px;
           }
         }
+        @media (max-width: 640px) {
+          .side-section {
+            padding: 12px;
+          }
+          .side-section h3 {
+            margin-bottom: 8px;
+            font-size: 11px;
+          }
+          .row, .event {
+            border-radius: 8px;
+            padding: 8px 9px;
+            font-size: 11px;
+          }
+          .sidebar {
+            max-height: 38vh;
+          }
+        }
       `}</style>
     </aside>
   );
