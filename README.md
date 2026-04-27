@@ -23,6 +23,10 @@ Anyone can open the app, choose a name/color, and start capturing tiles on a liv
 - Live leaderboard + activity feed
 - Claim cooldown to avoid spam
 - Auto cleanup for inactive players
+- Connection status with auto-reconnect attempts
+- Clear connecting/reconnecting loading state
+- Stolen-tile flash feedback when your tile is captured
+- Responsive layout for desktop, tablet, and mobile
 - Custom favicon and polished UI palette
 
 ---
@@ -54,12 +58,15 @@ npm run dev
 Frontend:
 
 - `VITE_WS_URL` (optional, defaults to `ws://localhost:3001`)
+- `VITE_HEALTH_URL` (optional, used for warm/health pings)
 
 Example:
 
 ```bash
 # client/.env
 VITE_WS_URL=wss://your-backend-domain.com
+# Optional override (otherwise derived from VITE_WS_URL)
+VITE_HEALTH_URL=https://your-backend-domain.com/health
 ```
 
 Backend:
@@ -100,9 +107,11 @@ Recommended setup:
 
 1. Deploy the `server` folder to your backend host.
 2. Expose it on a public URL with `wss://` support.
-3. Add backend env variable:
+3. Ensure health endpoint is reachable:
+   - `GET /health` -> `{ "ok": true }`
+4. Add backend env variable:
    - `CLIENT_ORIGIN=https://your-app.vercel.app`
-4. Save backend URL (example: `wss://gridwar-api.onrender.com`).
+5. Save backend URL (example: `wss://gridwar-api.onrender.com`).
 
 ### 2) Deploy frontend to Vercel
 
@@ -111,9 +120,11 @@ Recommended setup:
 3. Set **Root Directory** to `client`.
 4. Add environment variable in Vercel:
    - `VITE_WS_URL = wss://your-backend-domain`
+   - Optional: `VITE_HEALTH_URL = https://your-backend-domain/health`
 5. Deploy.
 
 That is it. Your Vercel frontend will connect to your deployed WebSocket backend.
+The client shows a connecting/reconnecting state during backend wake-up and periodically pings the health endpoint to reduce cold-start surprises on free tiers.
 
 ---
 
